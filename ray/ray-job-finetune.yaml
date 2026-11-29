@@ -1,0 +1,30 @@
+apiVersion: ray.io/v1
+kind: RayJob
+metadata:
+  name: lora-finetune-llama3-8b
+  namespace: ray-system
+spec:
+  shutdownAfterJobFinishes: true
+  ttlSecondsAfterFinished: 1800
+  entrypoint: >-
+    python3 pipeline/orchestrator.py
+    --model meta-llama/Llama-3.1-8B-Instruct
+    --dataset s3://datasets/alpaca-curated.jsonl
+    --workers 4
+    --gpu
+  runtimeEnvYAML: |
+    env_vars:
+      RAY_TRAIN_V2_ENABLED: "1"
+      AWS_ENDPOINT_URL: "http://minio.storage.svc.cluster.local:9000"
+  submitterPodTemplate:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: job-submitter
+          image: rayproject/ray:2.43.0-py311-gpu
+          resources:
+            limits:
+              cpu: "1"
+              memory: "2Gi"
+  clusterSelector:
+    ray.io/cluster: ray-cluster-gpu

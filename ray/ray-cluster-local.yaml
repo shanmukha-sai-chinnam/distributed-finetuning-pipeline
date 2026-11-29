@@ -1,0 +1,67 @@
+apiVersion: ray.io/v1
+kind: RayCluster
+metadata:
+  name: ray-cluster-local
+  namespace: default
+  labels:
+    app.kubernetes.io/name: ray-cluster
+spec:
+  rayVersion: "2.43.0"
+  headGroupSpec:
+    rayStartParams:
+      dashboard-host: "0.0.0.0"
+      num-cpus: "2"
+    template:
+      spec:
+        containers:
+          - name: ray-head
+            image: rayproject/ray:2.43.0-py311
+            volumeMounts:
+              - name: shm
+                mountPath: /dev/shm
+            resources:
+              limits:
+                cpu: "2"
+                memory: "2Gi"
+              requests:
+                cpu: "1"
+                memory: "1Gi"
+            ports:
+              - containerPort: 6379
+                name: gcs
+              - containerPort: 8265
+                name: dashboard
+              - containerPort: 10001
+                name: client
+        volumes:
+          - name: shm
+            emptyDir:
+              medium: Memory
+              sizeLimit: "512Mi"
+  workerGroupSpecs:
+    - groupName: worker-nodes
+      replicas: 2
+      minReplicas: 1
+      maxReplicas: 4
+      rayStartParams:
+        num-cpus: "2"
+      template:
+        spec:
+          containers:
+            - name: ray-worker
+              image: rayproject/ray:2.43.0-py311
+              volumeMounts:
+                - name: shm
+                  mountPath: /dev/shm
+              resources:
+                limits:
+                  cpu: "2"
+                  memory: "2Gi"
+                requests:
+                  cpu: "1"
+                  memory: "1Gi"
+          volumes:
+            - name: shm
+              emptyDir:
+                medium: Memory
+                sizeLimit: "512Mi"

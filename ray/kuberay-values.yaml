@@ -1,0 +1,18 @@
+# KubeRay Operator Helm Values
+image:
+  repository: quay.io/kuberay/operator
+  tag: v1.2.2
+
+singleNamespaceInstall: false
+
+resources:
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+  requests:
+    cpu: "100m"
+    memory: "256Mi"
+
+metrics:
+  serviceMonitor:
+    enabled: true

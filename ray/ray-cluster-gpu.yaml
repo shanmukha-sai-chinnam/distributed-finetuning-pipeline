@@ -1,0 +1,92 @@
+apiVersion: ray.io/v1
+kind: RayCluster
+metadata:
+  name: ray-cluster-gpu
+  namespace: ray-system
+  labels:
+    app.kubernetes.io/name: ray-cluster-gpu
+spec:
+  rayVersion: "2.43.0"
+  enableInTreeAutoscaling: true
+  autoscalerOptions:
+    upscalingMode: Default
+    idleTimeoutSeconds: 180
+  headGroupSpec:
+    rayStartParams:
+      dashboard-host: "0.0.0.0"
+      num-cpus: "0" # Reserve head strictly for GCS, dashboard, and driver scheduling
+    template:
+      spec:
+        nodeSelector:
+          role: system
+        containers:
+          - name: ray-head
+            image: rayproject/ray:2.43.0-py311-gpu
+            env:
+              - name: RAY_TRAIN_V2_ENABLED
+                value: "1"
+            volumeMounts:
+              - name: shm
+                mountPath: /dev/shm
+            resources:
+              limits:
+                cpu: "4"
+                memory: "16Gi"
+              requests:
+                cpu: "2"
+                memory: "8Gi"
+            ports:
+              - containerPort: 6379
+                name: gcs
+              - containerPort: 8265
+                name: dashboard
+              - containerPort: 10001
+                name: client
+        volumes:
+          - name: shm
+            emptyDir:
+              medium: Memory
+              sizeLimit: "4Gi"
+  workerGroupSpecs:
+    - groupName: gpu-fsdp-workers
+      replicas: 2
+      minReplicas: 1
+      maxReplicas: 8
+      rayStartParams:
+        num-gpus: "1"
+      template:
+        spec:
+          priorityClassName: batch-training-preemptible
+          tolerations:
+            - key: "nvidia.com/gpu"
+              operator: "Exists"
+              effect: "NoSchedule"
+          containers:
+            - name: ray-worker
+              image: rayproject/ray:2.43.0-py311-gpu
+              env:
+                - name: RAY_TRAIN_V2_ENABLED
+                  value: "1"
+                - name: NCCL_DEBUG
+                  value: "INFO"
+                - name: NCCL_IB_DISABLE
+                  value: "0"
+                - name: AWS_ENDPOINT_URL
+                  value: "http://minio.storage.svc.cluster.local:9000"
+              volumeMounts:
+                - name: shm
+                  mountPath: /dev/shm
+              resources:
+                limits:
+                  nvidia.com/gpu: "1"
+                  cpu: "8"
+                  memory: "48Gi"
+                requests:
+                  nvidia.com/gpu: "1"
+                  cpu: "4"
+                  memory: "32Gi"
+          volumes:
+            - name: shm
+              emptyDir:
+                medium: Memory
+                sizeLimit: "16Gi"

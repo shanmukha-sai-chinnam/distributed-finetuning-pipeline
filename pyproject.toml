@@ -1,0 +1,36 @@
+[project]
+name = "distributed-finetuning-pipeline"
+version = "0.1.0"
+description = "End-to-end distributed fine-tuning and evaluation pipeline on Ray with PyTorch DDP/FSDP, LoRA/QLoRA, MinIO/S3, Qdrant/pgvector, and automated registry promotion/rollback."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.10.0",
+    "boto3>=1.35.0",
+    "pyyaml>=6.0.2",
+    "httpx>=0.28.0",
+]
+
+[project.optional-dependencies]
+ml = [
+    "torch>=2.6.0",
+    "torchao>=0.8.0",
+    "transformers>=4.48.0",
+    "peft>=0.14.0",
+    "safetensors>=0.4.5",
+    "ray[default,train,serve]>=2.43.0",
+    "qdrant-client>=1.12.0",
+    "model-signing>=1.0.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+markers = ["gpu: requires CUDA GPU hardware"]
